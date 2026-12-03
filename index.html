@@ -17,6 +17,9 @@ button.rec{border:2px solid var(--gold)}button.rec.on{background:var(--gold);col
 .row{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px dashed #e0d3bc}.ok{color:#2f7d3e;font-weight:700}.warn{color:#b3382c;font-weight:700}
 #msg{position:absolute;left:12px;bottom:12px;background:rgba(43,37,32,.88);color:#fff;padding:8px 12px;border-radius:8px;font-size:12px;max-width:70%}
 .legend span{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+#side .ctl{display:flex;flex-wrap:wrap;gap:5px;margin:5px 0;align-items:center}#side button.sm{padding:5px 8px;font-size:11px}#side select,#side input[type=number],#side textarea{font:600 12px Montserrat,sans-serif;border:1px solid #cdbfa6;border-radius:8px;background:#fff;padding:5px 6px;color:var(--ink)}#side textarea{width:100%;height:70px;font-size:10px;font-family:monospace}#side label{font-size:11px}
+.fbbad{background:#fbe3df;border-radius:8px;padding:6px 8px;margin:6px 0;color:#8f2a20;font-weight:700}.fbgood{background:#e3f1e3;border-radius:8px;padding:6px 8px;margin:6px 0;color:#2a6a34;font-weight:700}
+button.cust{border:2px solid var(--bronze)}button.cust.on{background:var(--bronze);color:#fff}
 @media(max-width:820px){#app{grid-template-columns:1fr;grid-template-rows:60vh 40vh}#side{border-left:0;border-top:1px solid #d9ccb4}}
 body.clean #top,body.clean #msg,body.clean #side{display:none}#ttl{display:none}body.clean #ttl{display:block;position:absolute;left:16px;top:12px;font:700 22px Montserrat,sans-serif;background:rgba(251,247,240,.92);padding:8px 14px;border-radius:10px;border:2px solid var(--gold)}body.clean #app{grid-template-columns:1fr}
 </style>
@@ -36,7 +39,7 @@ const HANGAR = { W: 40, D: 35, doorW: 40, ceiling: 14 };
 
 const VEHICLES = {
   rv: {
-    label: 'Van\'s RV-6A', color: 0xc8302a, pivotU: 7.2, length: 20.2, span: 23,
+    label: 'Van\'s RV-6A', color: 0x1f5fd6, pivotU: 7.2, length: 20.2, span: 23,
     parts: [
       sym('cowl', 0, 3.4, 1.4, 1.4, 3.9), sym('cabin', 3.4, 9.6, 1.8, 1.4, 5.0, 'canopy'),
       sym('tailcone', 9.6, 14, 0.9, 2.2, 4.0), sym('tailcone2', 14, 19.9, 0.4, 2.6, 3.9),
@@ -47,7 +50,7 @@ const VEHICLES = {
     ],
   },
   maule: {
-    label: 'Maule M-4-220C', color: 0x2f6fb5, pivotU: 7.0, length: 22, span: 30.8,
+    label: 'Maule M-4-220C', color: 0xd2b48c, pivotU: 7.0, length: 22, span: 30.8,
     parts: [
       sym('cowl', 0, 4.6, 1.5, 1.8, 4.6), sym('cabin', 4.6, 12.0, 2.0, 1.3, 5.0, 'cabin'),
       sym('tailcone', 12, 16, 1.0, 2.0, 4.6), sym('tailcone2', 16, 22, 0.35, 2.2, 4.0),
@@ -58,7 +61,7 @@ const VEHICLES = {
     ],
   },
   boat: {
-    label: 'Boat on trailer (~21 ft)', color: 0xe0a31a, pivotU: 14, length: 23, span: 8,
+    label: 'Boat on trailer (~21 ft)', color: 0xff4fa8, pivotU: 14, length: 23, span: 8,
     parts: [
       sym('tongue', -2.0, 5.0, 0.25, 1.3, 2.0, 'trailer'),
       sym('bow', 0, 2.5, 1.2, 1.8, 3.9), sym('fore', 2.5, 5, 2.6, 1.8, 4.1), sym('hull', 5, 21, 4.0, 1.6, 4.3),
@@ -139,9 +142,12 @@ function dim(a, b, text, off = [0, 0, 0], color = '#8a5a24') { const l = new THR
 dim(P3(0, -2.2, 0.2), P3(H.W, -2.2, 0.2), "40' wide"); dim(P3(-2.2, 0, 0.2), P3(-2.2, H.D, 0.2), "35' deep"); const dl = label('DOOR (40 ft assumed)', '#8a5a24', 0.9); dl.position.copy(P3(H.W / 2, -5, 0.2)); dimsG.add(dl);
 // vehicles
 const V = {}; const mats = {};
+const glit = []; function speckle(sparkleOnly) { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = sparkleOnly ? '#000' : '#ff4fa8'; g.fillRect(0, 0, 256, 256); let s = sparkleOnly ? 7 : 3; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < (sparkleOnly ? 260 : 900); i++) { const x = r() * 256, y = r() * 256, a = r(), big = r() > 0.85; g.fillStyle = sparkleOnly ? `rgba(255,255,255,${0.5 + a * 0.5})` : (a > 0.6 ? `rgba(255,255,255,${0.5 + a * 0.4})` : a > 0.3 ? 'rgba(255,170,220,.9)' : 'rgba(210,40,130,.9)'); g.fillRect(x, y, big ? 3 : 2, big ? 3 : 2); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t; }
+const glitMap = speckle(false), glitSpark = speckle(true);
+function glitterMat() { const m = new THREE.MeshStandardMaterial({ color: 0xffffff, map: glitMap, metalness: 0.15, roughness: 0.35, emissive: 0xff7cc8, emissiveMap: glitSpark, emissiveIntensity: 0.5 }); glit.push(m); return m; }
 function build(vk) {
   const def = VEHICLES[vk], g = new THREE.Group(); const col = def.color;
-  const mat = (kind) => kind === 'prop' ? new THREE.MeshStandardMaterial({ color: 0x222222 }) : kind === 'canopy' || kind === 'cabin' ? new THREE.MeshStandardMaterial({ color: col, roughness: .5 }) : kind === 'windshield' ? new THREE.MeshStandardMaterial({ color: 0x9ccbe0, transparent: true, opacity: 0.55 }) : kind === 'trailer' ? new THREE.MeshStandardMaterial({ color: 0x555555 }) : kind === 'wing' ? new THREE.MeshStandardMaterial({ color: new THREE.Color(col).offsetHSL(0, -0.1, 0.12), roughness: .6 }) : new THREE.MeshStandardMaterial({ color: col, roughness: .6 });
+  const mat = (kind) => vk === 'boat' && kind !== 'trailer' && kind !== 'prop' && kind !== 'windshield' ? glitterMat() : kind === 'prop' ? new THREE.MeshStandardMaterial({ color: 0x222222 }) : kind === 'canopy' || kind === 'cabin' ? new THREE.MeshStandardMaterial({ color: col, roughness: .5 }) : kind === 'windshield' ? new THREE.MeshStandardMaterial({ color: 0x9ccbe0, transparent: true, opacity: 0.55 }) : kind === 'trailer' ? new THREE.MeshStandardMaterial({ color: 0x555555 }) : kind === 'wing' ? new THREE.MeshStandardMaterial({ color: new THREE.Color(col).offsetHSL(0, -0.1, 0.12), roughness: .6 }) : new THREE.MeshStandardMaterial({ color: col, roughness: .6 });
   for (const p of def.parts) {
     if (p.kind === 'gear' || p.kind === 'strut') continue; const geo = new THREE.BoxGeometry(p.u1 - p.u0, p.z1 - p.z0, p.w1 - p.w0);
     const m = new THREE.Mesh(geo, mat(p.kind)); m.castShadow = true; m.receiveShadow = true;
@@ -155,28 +161,29 @@ function build(vk) {
   scene.add(g); return g;
 }
 for (const k of Object.keys(VEHICLES)) V[k] = build(k);
-const TAG = { maule: ['MAULE', '#2f6fb5'], rv: ['RV-6A', '#c8302a'], boat: ['BOAT (fixed)', '#8a5a24'] };
+const TAG = { maule: ['MAULE', '#a8843f'], rv: ['RV-6A', '#1f5fd6'], boat: ['BOAT', '#e0388f'] };
 for (const k of Object.keys(V)) { const l = label(TAG[k][0], TAG[k][1], 0.7); l.position.set(-VEHICLES[k].length / 2 + (k === 'boat' ? 4 : 0), 9.5, 0); V[k].add(l); }
 const setPose = (k, p) => { V[k].position.set(p[0], 0, -p[1]); V[k].rotation.y = p[2] * rad; };
 const SN = { maule: 'Maule', rv: 'RV', boat: 'Boat' };
 const hideKey = ['maule', 'rv', 'boat']; const PL = ['maule', 'rv'];
 // UI
 const topEl = document.getElementById('top'), side = document.getElementById('side'), msg = document.getElementById('msg');
-let cur = q.get('opt') || DATA.REC, anim = null, showDims = true, showClr = true; const clrG = new THREE.Group(); scene.add(clrG);
+let custom = false; const wantCustom = q.get('opt') === 'custom'; let cur = (wantCustom ? '' : q.get('opt')) || DATA.REC, anim = null, showDims = true, showClr = true; const clrG = new THREE.Group(); scene.add(clrG);
 const optIdx = () => DATA.OPTIONS.findIndex((o) => o.id === cur);
 function btn(txt, fn, cls = '') { const b = document.createElement('button'); b.textContent = txt; b.className = cls; b.onclick = fn; topEl.appendChild(b); return b; }
 const optBtns = {};
 btn('◀', () => select(DATA.OPTIONS[(optIdx() + DATA.OPTIONS.length - 1) % DATA.OPTIONS.length].id));
 for (const o of DATA.OPTIONS) optBtns[o.id] = btn((o.id === DATA.REC ? '★ ' : '') + (o.ref ? 'Today' : o.id + ': ' + o.short), () => select(o.id), o.id === DATA.REC ? 'rec' : '');
 btn('▶', () => select(DATA.OPTIONS[(optIdx() + 1) % DATA.OPTIONS.length].id));
+const custBtn = btn('✎ Custom / Sandbox', () => enterCustom(), 'cust');
 topEl.appendChild(Object.assign(document.createElement('span'), { style: 'flex-basis:100%;height:0' }));
 btn('Top view', () => setView('top')); btn('3/4 view', () => setView('three')); btn('Door view', () => setView('door'));
 btn('Dimensions', function () { showDims = !showDims; dimsG.visible = showDims; this.classList.toggle('on', showDims); }, 'on'); btn('Clearances', function () { showClr = !showClr; clrG.visible = showClr; this.classList.toggle('on', showClr); }, 'on');
-const animBtns = { maule: btn('▶ Maule out', () => play('maule')), rv: btn('▶ RV out', () => play('rv')) }; btn('Reset', () => select(cur));
+const animBtns = { maule: btn('▶ Maule out', () => play('maule')), rv: btn('▶ RV out', () => play('rv')) }; btn('Reset', () => (custom ? customReset() : select(cur)));
 function setView(v) { const c = new THREE.Vector3(H.W / 2, 0, -H.D / 2 + 3); controls.target.copy(c);
   if (v === 'top') cam.position.set(c.x, 78, c.z + 0.01); else if (v === 'door') cam.position.set(H.W / 2, 7, 26); else cam.position.set(-20, 46, 52); cam.up.set(0, 1, 0); if (v === 'top') cam.up.set(0, 0, -1); controls.update(); }
 const nice = { nosewheel: 'nose wheel', mainL: 'main wheel', mainR: 'main wheel', tailwheel: 'tail wheel', strut0: 'wing strut', strut1: 'wing strut', strut2: 'wing strut', strut3: 'wing strut', tailcone2: 'tail',  'wingL-out': 'wing tip', 'wingR-out': 'wing tip', 'wingL-in': 'wing', 'wingR-in': 'wing', hstab: 'tail', fin: 'tail fin', prop: 'prop', hull: 'hull', bow: 'bow', windshield: 'windshield', fenderL: 'trailer fender', fenderR: 'trailer fender', tongue: 'trailer tongue', cowl: 'nose', cabin: 'cabin', tailcone: 'tail', drive: 'drive' };
-function select(id) { cur = id; anim = null; const o = DATA.OPTIONS.find((x) => x.id === id), R = DATA.results[id];
+function select(id) { exitCustom(); cur = id; anim = null; const o = DATA.OPTIONS.find((x) => x.id === id), R = DATA.results[id];
   for (const k of hideKey) { V[k].visible = !!o.poses[k]; if (o.poses[k]) setPose(k, o.poses[k]); }
   for (const [k, b] of Object.entries(optBtns)) b.classList.toggle('on', k === id); for (const [k, b] of Object.entries(animBtns)) b.style.display = o.poses[k] ? '' : 'none';
   clrG.clear(); for (const [pair, c] of Object.entries(R.clear)) { const colr = c.d < 1 ? '#b3382c' : c.d < 2 ? '#c27a10' : '#2f7d3e'; const txt = (c.d <= 0 ? 'VERT ' + c.vgap + ' ft' : c.d.toFixed(1) + ' ft') + (c.overlapPlan ? ' under' : ''); const s = label(txt, colr, 0.75); s.position.copy(P3(c.at[0], c.at[1], Math.max(c.at[2], 3) + 2.2)); clrG.add(s); }
@@ -195,8 +202,116 @@ function play(target) { const R = DATA.results[cur], e = R.exits[target]; select
   legs.push({ k: target, path: e.path }); anim = { legs, i: 0, t: 0 }; msg.textContent = (e.mustMoveFirst.length ? 'Moving ' + e.mustMoveFirst.map((x) => SN[x]).join(' + ') + ' first, then the ' : 'The ') + SN[target] + ' ' + (e.mustMoveFirst.length ? '' : 'rolls out on its own ') + '(about ' + e.ft + ' ft of hand-moving).'; }
 function tick(dt) { if (!anim) return; const L = anim.legs[anim.i]; anim.t += dt * 4.5; const n = L.path.length - 1; if (anim.t >= n) { setPose(L.k, L.path[n]); anim.i++; anim.t = 0; if (anim.i >= anim.legs.length) { anim = null; msg.textContent += ' Done: it is outside the door.'; } return; }
   const i = Math.floor(anim.t), f = anim.t - i, a = L.path[i], b = L.path[i + 1]; setPose(L.k, [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + wrapA(b[2] - a[2]) * f]); }
+// ===== CUSTOM / SANDBOX =====
+const KS = ['maule', 'rv', 'boat'], STORE = 'hangarCustomLayout.v1', STAMP_DEFAULT = { maule: [30, 9, -90], rv: [20, 30, 90], boat: BOAT_L_DEFAULT() };
+function BOAT_L_DEFAULT() { return [5.4, 12.3, -90]; }
+let CL = null, selK = 'maule', startId = DATA.REC, drag = null, snapAng = true, snapPos = false;
+const footG = new THREE.Group(); footG.visible = false; scene.add(footG);
+const handle = new THREE.Mesh(new THREE.SphereGeometry(1.1, 20, 14), new THREE.MeshBasicMaterial({ color: 0xc8962e, depthTest: false, transparent: true })); handle.renderOrder = 20; handle.visible = false; scene.add(handle);
+const handleLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0xc8962e, depthTest: false })); handleLine.renderOrder = 19; handleLine.visible = false; scene.add(handleLine);
+const clone = (L) => JSON.parse(JSON.stringify(L));
+const fromOption = (id) => { const o = DATA.OPTIONS.find((x) => x.id === id) || DATA.OPTIONS[0], L = {}; for (const k of KS) L[k] = clone(o.poses[k] || STAMP_DEFAULT[k]); return L; };
+const r1 = (v) => Math.round(v * 10) / 10;
+function segPt(p, a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], Ls = dx * dx + dy * dy; let t = Ls ? ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / Ls : 0; t = Math.max(0, Math.min(1, t)); const c = [a[0] + t * dx, a[1] + t * dy]; return { d: Math.hypot(p[0] - c[0], p[1] - c[1]), c }; }
+function closestPlan(A, B) { if (polyOverlap(A, B)) return { d: 0, a: A[0], b: A[0] }; let best = { d: 1e9 };
+  for (const p of A) for (let i = 0; i < 4; i++) { const r = segPt(p, B[i], B[(i + 1) % 4]); if (r.d < best.d) best = { d: r.d, a: p, b: r.c }; }
+  for (const p of B) for (let i = 0; i < 4; i++) { const r = segPt(p, A[i], A[(i + 1) % 4]); if (r.d < best.d) best = { d: r.d, a: r.c, b: p }; }
+  return best; }
+const zOverlap = (a, b) => a.z0 < b.z1 && b.z0 < a.z1;
+const footprint = (k, pose) => { const ps = VEHICLES[k].parts, u0 = Math.min(...ps.map((p) => p.u0)), u1 = Math.max(...ps.map((p) => p.u1)), w0 = Math.min(...ps.map((p) => p.w0)), w1 = Math.max(...ps.map((p) => p.w1)); return worldBox(k, { u0, u1, w0, w1, z0: 0, z1: 0 }, pose).poly; };
+function sweepOut(k, L, dir, ignore) { // roll vehicle k along dir until fully outside the door; returns {ok, dist, blockers:Set}
+  const others = KS.filter((o) => o !== k && !ignore.has(o)).map((o) => vehicleBoxes(o, L[o])), walls = wallBoxes(), bl = new Set(); const [ax, ay, h] = L[k];
+  for (let s = 0; s <= 90; s += 0.5) { const pose = [ax + dir[0] * s, ay + dir[1] * s, h], bx = vehicleBoxes(k, pose, 0.25, 0.5);
+    for (const b of bx) { for (const w of walls) if (polyOverlap(b.poly, w.poly)) return { ok: false, dist: s, blockers: bl, wall: true };
+      for (const o of others) for (const ob of o) if (zOverlap(b, ob) && polyOverlap(b.poly, ob.poly)) bl.add(ob.v); }
+    if (bl.size) return { ok: false, dist: s, blockers: bl };
+    if (bx.every((b) => b.poly.every((p) => p[1] < -0.5))) return { ok: true, dist: s, blockers: bl }; }
+  return { ok: false, dist: 90, blockers: bl }; }
+function rollOut(k, L) { const h = L[k][2] * rad, f = [Math.cos(h), Math.sin(h)], cands = [];
+  if (f[1] < -0.15) cands.push({ dir: f, how: 'nose-first' }); if (f[1] > 0.15) cands.push({ dir: [-f[0], -f[1]], how: 'tail-first' }); cands.push({ dir: [0, -1], how: 'sideways, straight at the door' });
+  let best = null, blocked = new Set();
+  for (const c of cands) { const r = sweepOut(k, L, c.dir, new Set()); if (r.ok) { if (!best || r.dist < best.dist) best = { ...r, how: c.how }; } else for (const b of r.blockers) blocked.add(b); }
+  if (best) return { ok: true, how: best.how, ft: Math.round(best.dist) };
+  if (blocked.size) { for (const c of cands) { const r = sweepOut(k, L, c.dir, blocked); if (r.ok) return { ok: true, first: [...blocked], how: c.how, ft: Math.round(r.dist) }; } }
+  return { ok: false, blocked: [...blocked] }; }
+function evalLayout(L) {
+  const boxes = {}, bad = {}, walls = {}, door = {}, pairs = [], exits = {}; for (const k of KS) { boxes[k] = vehicleBoxes(k, L[k]); bad[k] = false; }
+  for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) { const a = KS[i], b = KS[j]; let best = { d: 1e9 }, ov = false;
+    for (const pa of boxes[a]) for (const pb of boxes[b]) { const cp = closestPlan(pa.poly, pb.poly), vg = Math.max(pa.z0 - pb.z1, pb.z0 - pa.z1, 0), d = Math.hypot(cp.d, vg); if (cp.d === 0 && vg === 0) ov = true; if (d < best.d) best = { d, ptA: cp.a, ptB: cp.b, za: (pa.z0 + pa.z1) / 2, zb: (pb.z0 + pb.z1) / 2, vg, pd: cp.d }; }
+    pairs.push({ a, b, ov, ...best }); if (ov) { bad[a] = bad[b] = true; } }
+  for (const k of KS) { let out = false, gap = 1e9, at = null, wall = ''; const pts = boxes[k].flatMap((b) => b.poly);
+    for (const p of pts) { if (p[0] < 0 || p[0] > H.W || p[1] > H.D || p[1] < 0) out = true; for (const [g, n, q] of [[p[0], 'left wall', [0, p[1]]], [H.W - p[0], 'right wall', [H.W, p[1]]], [H.D - p[1], 'back wall', [p[0], H.D]]]) if (g < gap) { gap = g; wall = n; at = [p, q]; } }
+    walls[k] = { out, gap, wall, at }; if (out) bad[k] = true;
+    const xs = pts.map((p) => p[0]), ext = Math.max(...xs) - Math.min(...xs), span = Math.max(VEHICLES[k].span, 0); door[k] = { span, ext, side: (H.doorW - span) / 2, okSpan: span <= H.doorW, okExt: ext <= H.doorW }; }
+  for (const k of KS) exits[k] = rollOut(k, L);
+  return { boxes, bad, pairs, walls, door, exits }; }
+function saveLocal() { try { localStorage.setItem(STORE, JSON.stringify(CL)); return true; } catch { return false; } }
+function loadLocal() { try { const t = localStorage.getItem(STORE); return t ? parseLayout(t) : null; } catch { return null; } }
+function parseLayout(t) { try { const j = JSON.parse(t.trim()), L = {}; for (const k of KS) { const v = j[k] || (j.layout && j.layout[k]); if (!Array.isArray(v) || v.length < 3 || v.slice(0, 3).some((n) => typeof n !== 'number' || !isFinite(n))) return null; L[k] = v.slice(0, 3).map(Number); } return L; } catch { return null; } }
+const layoutText = () => JSON.stringify({ hangar: "40x35 ft, x across the door, y toward the back wall, heading in degrees (90 = toward back wall)", ...Object.fromEntries(KS.map((k) => [k, CL[k].map(r1)])) });
+function enterCustom(from) { custom = true; anim = null; const saved = !from && loadLocal(); CL = saved || fromOption(from || startId); startId = from || startId; selK = selK || 'maule';
+  for (const [k, b] of Object.entries(optBtns)) b.classList.remove('on'); custBtn.classList.add('on'); for (const b of Object.values(animBtns)) b.style.display = 'none';
+  for (const k of KS) V[k].visible = true; footG.visible = true; clrG.clear();
+  const opts = DATA.OPTIONS.map((o) => `<option value="${o.id}"${o.id === startId ? ' selected' : ''}>${o.ref ? 'Today' : o.id + ': ' + o.short}</option>`).join('');
+  side.innerHTML = `<span class="badge">✎ CUSTOM / SANDBOX</span><h2>Move everything yourself</h2><div class="src">Drag a plane or the boat on the floor. Drag the gold dot to rotate. Anything red overlaps or leaves the hangar. Door is the bottom edge in top view.</div>
+  <h4>Start from</h4><div class="ctl"><select id="cStart">${opts}</select><button class="sm" id="cLoadStart">Load</button><button class="sm" id="cReset">Reset</button></div>
+  <h4>Selected</h4><div class="ctl" id="cSel">${KS.map((k) => `<button class="sm" data-k="${k}">${SN[k]}</button>`).join('')}</div>
+  <div class="ctl"><button class="sm" data-rot="-15">⟲ 15°</button><button class="sm" data-rot="15">⟳ 15°</button><button class="sm" data-rot="-1">⟲ 1°</button><button class="sm" data-rot="1">⟳ 1°</button><button class="sm" data-rot="180">Flip 180°</button></div>
+  <div class="ctl"><button class="sm" data-n="-1,0">◀ ½ ft</button><button class="sm" data-n="1,0">½ ft ▶</button><button class="sm" data-n="0,1">▲ back ½ ft</button><button class="sm" data-n="0,-1">▼ door ½ ft</button></div>
+  <div class="ctl"><label>Heading <input type="number" id="cHead" step="1" style="width:70px"></label><label><input type="checkbox" id="cSnapA" checked> 15° snap</label><label><input type="checkbox" id="cSnapP"> 1 ft snap</label></div>
+  <h4>Save / share</h4><div class="ctl"><button class="sm" id="cSave">Save in this browser</button><button class="sm" id="cLoad">Load saved</button><button class="sm" id="cCopy">Copy layout text</button><button class="sm" id="cApply">Apply text below</button></div><textarea id="cText" spellcheck="false"></textarea><div class="src" id="cNote"></div>
+  <h4>Live check</h4><div id="fb"></div>`;
+  const $ = (id) => document.getElementById(id);
+  $('cStart').onchange = () => { startId = $('cStart').value; }; $('cLoadStart').onclick = () => { CL = fromOption($('cStart').value); startId = $('cStart').value; refresh(); note('Loaded ' + $('cStart').selectedOptions[0].textContent); };
+  $('cReset').onclick = customReset;
+  side.querySelectorAll('#cSel button').forEach((b) => (b.onclick = () => { selK = b.dataset.k; refresh(); }));
+  side.querySelectorAll('[data-rot]').forEach((b) => (b.onclick = () => rotateSel(+b.dataset.rot)));
+  side.querySelectorAll('[data-n]').forEach((b) => (b.onclick = () => { const [dx, dy] = b.dataset.n.split(',').map(Number); CL[selK][0] += dx * 0.5; CL[selK][1] += dy * 0.5; refresh(); }));
+  $('cHead').onchange = () => { CL[selK][2] = wrapA(+$('cHead').value || 0); refresh(); };
+  $('cSnapA').onchange = () => (snapAng = $('cSnapA').checked); $('cSnapP').onchange = () => (snapPos = $('cSnapP').checked);
+  $('cSave').onclick = () => note(saveLocal() ? 'Saved in this browser.' : 'Could not save here (browser blocked storage). Copy the layout text instead.');
+  $('cLoad').onclick = () => { const L = loadLocal(); if (L) { CL = L; refresh(); note('Loaded your saved layout.'); } else note('No saved layout in this browser yet.'); };
+  $('cCopy').onclick = async () => { const t = layoutText(); $('cText').value = t; try { await navigator.clipboard.writeText(t); note('Layout text copied.'); } catch { $('cText').select(); note('Select the text and copy it.'); } };
+  $('cApply').onclick = () => { const L = parseLayout($('cText').value); if (L) { CL = L; refresh(); note('Layout applied.'); } else note('That text is not a valid layout.'); };
+  msg.textContent = 'Custom: drag a plane or the boat; drag the gold dot to rotate (15° snap). Red = overlap or outside the hangar.'; document.getElementById('ttl').textContent = 'Custom layout';
+  refresh(); }
+function note(t) { const n = document.getElementById('cNote'); if (n) n.textContent = t; }
+function exitCustom() { if (!custom) return; custom = false; drag = null; controls.enabled = true; footG.visible = false; handle.visible = false; handleLine.visible = false; custBtn.classList.remove('on'); clrG.clear();
+  for (const k of KS) V[k].traverse((m) => { if (m.material && m.material.emissive) m.material.emissive.setHex(0); }); }
+function customReset() { CL = fromOption(startId); refresh(); note('Reset to ' + startId + '.'); }
+function rotateSel(d) { const p = CL[selK]; if (Math.abs(d) === 15 || Math.abs(d) === 180) p[2] = wrapA(snapAng && Math.abs(d) === 15 ? Math.round((p[2] + d) / 15) * 15 : p[2] + d); else p[2] = wrapA(p[2] + d); refresh(); }
+function refresh() { if (!custom) return; const E = evalLayout(CL); for (const k of KS) { setPose(k, CL[k]); V[k].traverse((m) => { if (m.material && m.material.emissive) { m.material.emissive.setHex(E.bad[k] ? 0xd02010 : 0); m.material.emissiveIntensity = 0.55; } }); }
+  footG.clear(); clrG.clear();
+  for (const k of KS) { const fp = footprint(k, CL[k]), col = E.bad[k] ? 0xd02010 : k === selK ? 0xc8962e : 0x6a9a6a; const ln = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(fp.map((p) => P3(p[0], p[1], 0.12))), new THREE.LineBasicMaterial({ color: col, depthTest: false })); ln.renderOrder = 15; footG.add(ln); }
+  const line = (a, b, col) => { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), new THREE.LineBasicMaterial({ color: col, depthTest: false })); l.renderOrder = 16; clrG.add(l); };
+  for (const p of E.pairs) { if (p.d > 12) continue; const colr = p.ov ? '#b3382c' : p.d < 1 ? '#b3382c' : p.d < 2 ? '#c27a10' : '#2f7d3e'; const a = P3(p.ptA[0], p.ptA[1], p.za || 1), b = P3(p.ptB[0], p.ptB[1], p.zb || 1); line(a, b, colr); const s = label(p.ov ? 'OVERLAP' : (p.vg > 0 && p.pd === 0 ? 'height ' + p.vg.toFixed(1) : p.d.toFixed(1)) + (p.ov ? '' : ' ft'), colr, 0.6); s.position.copy(a.clone().add(b).multiplyScalar(0.5)).add(new THREE.Vector3(0, 2, 0)); clrG.add(s); }
+  for (const k of KS) { const w = E.walls[k]; if (w.out || w.gap > 12) continue; const colr = w.gap < 1 ? '#b3382c' : w.gap < 2 ? '#c27a10' : '#2f7d3e'; const a = P3(w.at[0][0], w.at[0][1], 0.3), b = P3(w.at[1][0], w.at[1][1], 0.3); line(a, b, colr); const s = label(w.gap.toFixed(1) + ' ft', colr, 0.55); s.position.copy(a.clone().add(b).multiplyScalar(0.5)).add(new THREE.Vector3(0, 1.4, 0)); clrG.add(s); }
+  const [ax, ay, h] = CL[selK], f = [Math.cos(h * rad), Math.sin(h * rad)], hp = P3(ax + f[0] * 5, ay + f[1] * 5, 0.8); handle.position.copy(hp); handle.visible = true; handleLine.visible = true; handleLine.geometry.setFromPoints([P3(ax, ay, 0.8), hp]);
+  side.querySelectorAll('#cSel button').forEach((b) => b.classList.toggle('on', b.dataset.k === selK)); const hi = document.getElementById('cHead'); if (hi && document.activeElement !== hi) hi.value = Math.round(h * 10) / 10;
+  const fb = document.getElementById('fb'); if (!fb) return; const rows = [], bads = [];
+  for (const p of E.pairs) { if (p.ov) bads.push(`${SN[p.a]} and ${SN[p.b]} overlap`); rows.push(`<div class="row"><span>${SN[p.a]} ↔ ${SN[p.b]}</span><b class="${p.ov || p.d < 1 ? 'warn' : p.d < 2 ? '' : 'ok'}">${p.ov ? 'OVERLAP' : p.d.toFixed(1) + ' ft'}</b></div>`); }
+  for (const k of KS) { const w = E.walls[k]; if (w.out) bads.push(`${SN[k]} is outside the hangar`); rows.push(`<div class="row"><span>${SN[k]} ↔ ${w.wall}</span><b class="${w.out || w.gap < 1 ? 'warn' : w.gap < 2 ? '' : 'ok'}">${w.out ? 'OUTSIDE' : w.gap.toFixed(1) + ' ft'}</b></div>`); }
+  const dr = KS.map((k) => { const d = E.door[k]; return `<div class="row"><span>${SN[k]} ${k === 'boat' ? 'width' : 'wingspan'} ${r1(d.span)} ft in ${H.doorW} ft door</span><b class="${d.okSpan ? 'ok' : 'warn'}">${d.okSpan ? r1(d.side) + ' ft each side' : 'TOO WIDE'}</b></div>${d.okExt ? '' : `<div class="row"><span>${SN[k]} as turned is ${r1(d.ext)} ft across</span><b class="warn">wider than door</b></div>`}`; }).join('');
+  const ex = KS.map((k) => { const e = E.exits[k]; return `<div class="row"><span>${SN[k]} rolls out</span><b class="${e.ok ? (e.first ? '' : 'ok') : 'warn'}">${e.ok ? (e.first ? `after the ${e.first.map((x) => SN[x]).join(' + ')} moves (${e.how}, ~${e.ft} ft)` : `on its own (${e.how}, ~${e.ft} ft)`) : e.blocked.length ? `blocked by the ${e.blocked.map((x) => SN[x]).join(' + ')}` : 'no straight path out'}</b></div>`; }).join('');
+  fb.innerHTML = (bads.length ? `<div class="fbbad">${bads.join('<br>')}</div>` : '<div class="fbgood">No overlaps. Everything is inside the hangar.</div>') + `<h4>Clearances</h4>${rows.join('')}<h4>Door check</h4>${dr}<h4>Can it roll out? (straight line, hand-towed)</h4>${ex}<p class="src">Straight-line check only (nose-first, tail-first or sideways) with a small safety margin; a wiggle-and-turn by hand may do better. Heights are estimates. The page shows ft; the door is assumed ${H.doorW} ft.</p>`; }
+// pointer interaction
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), flr = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), cvs = renderer.domElement;
+const setRay = (e) => { const r = cvs.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, cam); };
+const floorPt = () => { const p = new THREE.Vector3(); return ray.ray.intersectPlane(flr, p) ? [p.x, -p.z] : null; };
+cvs.addEventListener('pointerdown', (e) => { if (!custom || e.button !== 0) return; setRay(e);
+  if (ray.intersectObject(handle).length) { drag = { mode: 'rot' }; }
+  else { const hits = ray.intersectObjects(KS.map((k) => V[k]), true); if (!hits.length) return; let o = hits[0].object, k = null; while (o) { k = KS.find((kk) => V[kk] === o); if (k) break; o = o.parent; } if (!k) return; const fp = floorPt(); if (!fp) return; selK = k; drag = { mode: 'move', off: [CL[k][0] - fp[0], CL[k][1] - fp[1]] }; }
+  controls.enabled = false; cvs.setPointerCapture(e.pointerId); refresh(); e.preventDefault(); });
+cvs.addEventListener('pointermove', (e) => { if (!custom || !drag) return; setRay(e); const fp = floorPt(); if (!fp) return; const p = CL[selK];
+  if (drag.mode === 'move') { let x = fp[0] + drag.off[0], y = fp[1] + drag.off[1]; if (snapPos) { x = Math.round(x); y = Math.round(y); } p[0] = x; p[1] = y; }
+  else { const dx = fp[0] - p[0], dy = fp[1] - p[1]; if (Math.hypot(dx, dy) > 0.5) { let a = Math.atan2(dy, dx) / rad; if (snapAng) a = Math.round(a / 15) * 15; p[2] = wrapA(a); } }
+  refresh(); });
+const endDrag = () => { if (drag) { drag = null; controls.enabled = true; } }; cvs.addEventListener('pointerup', endDrag); cvs.addEventListener('pointercancel', endDrag);
+addEventListener('keydown', (e) => { if (!custom || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return; const k = e.key.toLowerCase(); if (k === 'q') rotateSel(-15); else if (k === 'e') rotateSel(15); else if (k === '1') { selK = 'maule'; refresh(); } else if (k === '2') { selK = 'rv'; refresh(); } else if (k === '3') { selK = 'boat'; refresh(); }
+  else { const m = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, 1], arrowdown: [0, -1] }[k]; if (m) { CL[selK][0] += m[0] * 0.5; CL[selK][1] += m[1] * 0.5; refresh(); e.preventDefault(); } } });
+
 function resize() { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); } addEventListener('resize', resize); resize();
-select(cur); setView(q.get('view') || 'three'); let last = performance.now();
-renderer.setAnimationLoop((t) => { tick((t - last) / 1000); last = t; controls.update(); renderer.render(scene, cam); });
-window.__ready = true; window.__select = select; window.__view = setView;
+select(cur); if (wantCustom) enterCustom(); setView(q.get('view') || 'three'); let last = performance.now();
+renderer.setAnimationLoop((t) => { for (const gm of glit) { gm.emissiveIntensity = 0.55 + 0.4 * Math.sin(t / 260); if (gm.emissiveMap) gm.emissiveMap.offset.set((t / 9000) % 1, (t / 13000) % 1); } tick((t - last) / 1000); last = t; controls.update(); renderer.render(scene, cam); });
+window.__ready = true; window.__custom = { enter: enterCustom, get layout() { return CL; }, eval: () => evalLayout(CL), refresh, setLayout: (L) => { CL = L; refresh(); }, sel: (k) => { selK = k; refresh(); } }; window.__select = select; window.__view = setView;
 </script></body></html>
